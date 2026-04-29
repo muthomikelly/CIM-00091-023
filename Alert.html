@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GK'S Clinic - Hospital Management</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font-family:Arial,Helvetica,sans-serif;background:#f4f4f4;margin:0;padding:0}
+.container{max-width:960px;margin:28px auto;background:#f82b2b;padding:18px;border-radius:8px;color:#fff}
+header.navbar{display:flex;align-items:center;justify-content:space-between;background:#2e7d32;padding:10px;border-radius:6px}
+.logo img{height:56px;border-radius:6px}
+.hidden{display:none}
+input,select,textarea,button{display:block;width:100%;padding:8px;margin:8px 0;border-radius:6px;border:1px solid #ccc}
+button{background:#2e7d32;color:#fff;border:none;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:12px;background:#fff}
+th,td{padding:8px;border:1px solid #ddd;color:#000}
+.success{color:green}
+.alert{color:#b71c1c}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:720px){.two-col{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<marquee>🏥 GK'S Clinic — Your Health, Our Priority 🩺</marquee>
+
+<div class="container" id="auth-container">
+  <header class="navbar">
+    <div style="display:flex;gap:12px;align-items:center">
+      <div class="logo"><img src="images/cardback.jpeg" alt="Logo" onerror="this.src='https://via.placeholder.com/120x56.png?text=GK+Clinic'"></div>
+      <div><strong>GK'S CLINIC</strong></div>
+    </div>
+  </header>
+
+  <div id="login-form">
+    <h3>Login</h3>
+    <input id="login-username" placeholder="Username">
+    <input id="login-password" type="password" placeholder="Password">
+    <select id="login-role">
+      <option value="user">User</option>
+      <option value="admin">Admin</option>
+    </select>
+    <button onclick="login()">Login</button>
+    <p><a href="#" onclick="showForgotPassword()">Forgot Password?</a></p>
+    <p>Don't have an account? <a href="#" onclick="toggleAuth()">Register</a></p>
+    <p id="login-error" class="alert"></p>
+  </div>
+
+  <div id="register-form" class="hidden">
+    <h3>Register</h3>
+    <input id="reg-username" placeholder="Username">
+    <input id="reg-password" type="password" placeholder="Password">
+    <input id="reg-email" placeholder="Email">
+    <input id="reg-phone" placeholder="Phone (for SMS reminders)">
+    <button onclick="register()">Create account</button>
+    <p>Already have an account? <a href="#" onclick="toggleAuth()">Login</a></p>
+    <p id="register-error" class="alert"></p>
+  </div>
+
+  <div id="forgot-password" class="hidden">
+    <h3>Reset Password</h3>
+    <input id="reset-email" placeholder="Enter your email">
+    <button onclick="resetPassword()">Send Reset Link</button>
+    <p id="reset-message" class="success"></p>
+  </div>
+</div>
+
+<!-- USER DASHBOARD -->
+<div class="container hidden" id="user-dashboard">
+  <h2>User Dashboard</h2>
+  <button onclick="logout()">Logout</button>
+
+  <h3>Medicine Reminders</h3>
+  <input id="reminder-med" placeholder="Medicine Name">
+  <input id="reminder-time" type="time">
+  <button onclick="setReminder()">Set SMS Reminder</button>
+  <p id="reminder-message" class="success"></p>
+</div>
+
+<!-- ADMIN DASHBOARD -->
+<div class="container hidden" id="admin-dashboard">
+  <h2>Admin Dashboard</h2>
+  <button onclick="logout()">Logout</button>
+
+  <div class="two-col">
+    <div>
+      <h3>Manage Patients</h3>
+      <input id="patient-name" placeholder="Full name">
+      <input id="patient-age" type="number" placeholder="Age">
+      <textarea id="patient-illness" placeholder="Illness"></textarea>
+      <button onclick="addPatient()">Add Patient</button>
+      <table><thead><tr><th>Name</th><th>Age</th><th>Illness</th><th>Action</th></tr></thead><tbody id="patient-table"></tbody></table>
+    </div>
+
+    <div>
+      <h3>Manage Medicines</h3>
+      <input id="med-name" placeholder="Medicine">
+      <input id="med-expiry" type="date">
+      <input id="med-quantity" type="number" placeholder="Quantity">
+      <button onclick="addMedicine()">Save</button>
+      <table><thead><tr><th>Name</th><th>Expiry</th><th>Qty</th></tr></thead><tbody id="medicine-table"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_BASE = '';
+
+function toggleAuth(){
+  document.getElementById('login-form').classList.toggle('hidden');
+  document.getElementById('register-form').classList.toggle('hidden');
+}
+function showForgotPassword(){
+  document.getElementById('login-form').classList.add('hidden');
+  document.getElementById('forgot-password').classList.remove('hidden');
+}
+
+async function login(){
+  const username = document.getElementById('login-username').value.trim();
+  const password = document.getElementById('login-password').value;
+  const role = document.getElementById('login-role').value;
+  const fd = new FormData(); fd.append('action','login'); fd.append('username',username); fd.append('password',password); fd.append('role',role);
+  const res = await fetch(API_BASE + 'auth.php',{method:'POST',body:fd});
+  const j = await res.json();
+  if(j.status==='success'){
+    document.getElementById('auth-container').classList.add('hidden');
+    if(role==='admin') document.getElementById('admin-dashboard').classList.remove('hidden');
+    else document.getElementById('user-dashboard').classList.remove('hidden');
+  } else document.getElementById('login-error').innerText = j.message;
+}
+
+async function register(){
+  const fd = new FormData();
+  fd.append('action','register');
+  fd.append('username',document.getElementById('reg-username').value.trim());
+  fd.append('password',document.getElementById('reg-password').value);
+  fd.append('email',document.getElementById('reg-email').value.trim());
+  fd.append('phone',document.getElementById('reg-phone').value.trim());
+  const res = await fetch(API_BASE + 'auth.php',{method:'POST',body:fd});
+  const j = await res.json();
+  document.getElementById('register-error').innerText = j.message;
+}
+
+async function resetPassword(){
+  const email = document.getElementById('reset-email').value.trim();
+  const fd = new FormData(); fd.append('action','reset'); fd.append('email',email);
+  const res = await fetch(API_BASE + 'auth.php',{method:'POST',body:fd});
+  const j = await res.json();
+  document.getElementById('reset-message').innerText = j.message || 'If email exists, reset link sent.';
+}
+
+async function logout(){
+  location.reload();
+}
+
+// --- USER REMINDER (SMS backend integration placeholder) ---
+async function setReminder(){
+  const med = document.getElementById('reminder-med').value.trim();
+  const time = document.getElementById('reminder-time').value;
+  if(!med||!time) return alert('Fill all fields');
+  const fd = new FormData(); fd.append('action','sms_reminder'); fd.append('medicine',med); fd.append('time',time);
+  const res = await fetch(API_BASE + 'sms.php',{method:'POST',body:fd});
+  const j = await res.json();
+  document.getElementById('reminder-message').innerText = j.message || 'SMS reminder set!';
+}
+</script>
+</body>
+</html>
